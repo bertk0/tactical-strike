@@ -1,0 +1,330 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <meta name="theme-color" content="#060b11">
+  <meta name="description" content="Tactical Strike — game FPS 3D browser bergaya tactical shooter modern. Bertahan di arena latihan, habisi gelombang musuh, dan raih skor tertinggi.">
+  <title>Tactical Strike — 3D Tactical FPS</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 44 44'%3E%3Crect width='44' height='44' rx='8' fill='%23060b11'/%3E%3Cpath d='M22 5 37 13.5v17L22 39 7 30.5v-17Z' fill='none' stroke='%235eead4' stroke-width='2'/%3E%3Cpath d='M15 29 27 15h3L18 29Z' fill='%23ffb454'/%3E%3C/svg%3E">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Rajdhani:wght@500;600;700&family=Share+Tech+Mono&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body data-state="menu" data-locked="false">
+  <div id="game-root">
+    <canvas id="game-canvas" aria-label="Arena 3D Tactical Strike" tabindex="-1"></canvas>
+
+    <div id="ui">
+      <!-- Efek layar -->
+      <div id="damage-vignette" aria-hidden="true"></div>
+      <div id="low-health-vignette" aria-hidden="true"></div>
+      <div id="ui-scanlines" aria-hidden="true"></div>
+
+      <!-- ================= HUD ================= -->
+      <div id="hud" aria-hidden="true">
+        <div class="hud-top">
+          <div class="hud-panel mission-panel">
+            <div class="mission-emblem" aria-hidden="true">
+              <svg viewBox="0 0 40 40" role="presentation">
+                <path d="M20 2 36 11v18L20 38 4 29V11Z" fill="none" stroke="currentColor" stroke-width="1.6"/>
+                <path d="M20 9 29 14.4v11.2L20 31l-9-5.4V14.4Z" fill="currentColor" opacity=".16"/>
+                <path d="m20 12 5.5 3.2v9.6L20 28l-5.5-3.2v-9.6Z" fill="none" stroke="currentColor" stroke-width="1.3"/>
+                <circle cx="20" cy="20" r="2.2" fill="currentColor"/>
+                <path d="M20 4v6M20 30v6M6.5 12.8l5.2 3M28.3 24.2l5.2 3M33.5 12.8l-5.2 3M11.7 24.2l-5.2 3" stroke="currentColor" stroke-width="1.1"/>
+              </svg>
+            </div>
+            <div class="mission-copy">
+              <span class="micro-label">OPERASI BLACKOUT</span>
+              <strong>SEKTOR LATIHAN 07</strong>
+              <span class="mission-status"><i></i> SIMULASI LANGSUNG</span>
+            </div>
+          </div>
+
+          <div class="hud-panel stats-panel">
+            <div class="stat-cell stat-score">
+              <span class="micro-label">SKOR</span>
+              <strong id="hud-score">000000</strong>
+            </div>
+            <div class="stat-cell">
+              <span class="micro-label">KILL</span>
+              <strong id="hud-kills">00</strong>
+            </div>
+            <div class="stat-cell">
+              <span class="micro-label">GELOMBANG</span>
+              <strong id="hud-wave">01</strong>
+            </div>
+            <div class="stat-cell stat-hostiles">
+              <span class="micro-label">HOSTILES</span>
+              <strong id="hud-hostiles">00</strong>
+            </div>
+          </div>
+
+          <div class="hud-panel radar-panel">
+            <div class="radar-head">
+              <span class="micro-label">RADAR TAKTIS</span>
+              <span class="radar-range">R 28M</span>
+              <button id="mute-btn" class="icon-btn" type="button" aria-label="Matikan suara" aria-pressed="false" title="Suara (M)">
+                <svg class="icon-sound-on" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9v6h4l5 4V5L8 9H4Z" fill="currentColor"/><path d="M16 8.5a5 5 0 0 1 0 7M18.6 6a8.5 8.5 0 0 1 0 12" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>
+                <svg class="icon-sound-off" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9v6h4l5 4V5L8 9H4Z" fill="currentColor"/><path d="m16.5 9.5 5 5m0-5-5 5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>
+              </button>
+            </div>
+            <canvas id="radar" width="320" height="320" aria-label="Radar musuh"></canvas>
+            <span class="radar-tick radar-tick-n">U</span>
+            <span class="radar-tick radar-tick-s">S</span>
+            <span class="radar-tick radar-tick-w">B</span>
+            <span class="radar-tick radar-tick-e">T</span>
+          </div>
+        </div>
+
+        <div id="kill-feed" aria-live="polite"></div>
+
+        <div id="damage-dir" aria-hidden="true"><i></i></div>
+
+        <div class="hud-bottom">
+          <div class="hud-panel vitals-panel" id="vitals-panel">
+            <div class="vitals-icon" aria-hidden="true">
+              <svg viewBox="0 0 24 24" role="presentation"><path d="M9.5 3h5v6.5H21v5h-6.5V21h-5v-6.5H3v-5h6.5Z" fill="currentColor"/></svg>
+            </div>
+            <div class="vitals-main">
+              <div class="vitals-head">
+                <span class="micro-label">INTEGRITAS OPERATOR</span>
+                <span id="health-status" class="status-tag">STABIL</span>
+              </div>
+              <div class="health-row">
+                <strong id="hud-health">100</strong><span class="health-max">/ 100 HP</span>
+              </div>
+              <div id="health-bar" class="health-bar" role="progressbar" aria-label="Health" aria-valuemin="0" aria-valuemax="100" aria-valuenow="100">
+                <i id="health-fill"></i>
+                <span class="health-segments" aria-hidden="true"></span>
+              </div>
+            </div>
+          </div>
+
+          <div class="combat-hint" aria-hidden="true">
+            <span><kbd>WASD</kbd> BERGERAK</span>
+            <span><kbd>SHIFT</kbd> SPRINT</span>
+            <span><kbd>SPASI</kbd> LOMPAT</span>
+            <span><kbd>R</kbd> RELOAD</span>
+            <span><kbd>ESC</kbd> JEDA</span>
+          </div>
+
+          <div class="hud-panel weapon-panel" id="weapon-panel">
+            <div class="weapon-head">
+              <div>
+                <span class="micro-label">SENJATA UTAMA</span>
+                <strong>MK-7 CARBINE</strong>
+              </div>
+              <span class="fire-mode">AUTO</span>
+            </div>
+            <div class="ammo-row">
+              <strong id="hud-ammo">30</strong>
+              <span class="ammo-slash">/</span>
+              <span id="hud-reserve">150</span>
+              <span class="ammo-label">BUTIR</span>
+            </div>
+            <div id="ammo-pips" class="ammo-pips" aria-hidden="true"></div>
+            <div id="reload-wrap" class="reload-wrap" aria-hidden="true">
+              <div class="reload-copy"><span>MEMUAT ULANG</span><span id="reload-percent">0%</span></div>
+              <div class="reload-bar"><i id="reload-fill"></i></div>
+            </div>
+          </div>
+        </div>
+
+        <div id="hint-lock" class="hint-lock">
+          <span class="hint-dot"></span> KLIK LAYAR UNTUK MENGUNCI MOUSE
+        </div>
+
+        <div id="wave-banner" class="wave-banner" aria-live="polite">
+          <span id="wave-kicker" class="wave-kicker">// PERINGATAN</span>
+          <strong id="wave-title">GELOMBANG 01</strong>
+          <span id="wave-sub" class="wave-sub">HOSTILES TERDETEKSI</span>
+        </div>
+      </div>
+
+      <!-- ================= CROSSHAIR ================= -->
+      <div id="crosshair" aria-hidden="true">
+        <span class="ch-line ch-top"></span>
+        <span class="ch-line ch-bottom"></span>
+        <span class="ch-line ch-left"></span>
+        <span class="ch-line ch-right"></span>
+        <span class="ch-dot"></span>
+        <div id="hitmarker">
+          <span></span><span></span><span></span><span></span>
+        </div>
+      </div>
+      <div id="reload-prompt" aria-hidden="true">TEKAN <kbd>R</kbd> UNTUK RELOAD</div>
+
+      <!-- ================= MAIN MENU ================= -->
+      <section id="menu" class="overlay menu-overlay is-active" aria-label="Menu utama">
+        <div class="menu-shell">
+          <header class="menu-top">
+            <div class="brand">
+              <span class="brand-mark" aria-hidden="true">
+                <svg viewBox="0 0 44 44" role="presentation"><path d="M22 3 39 12.5v19L22 41 5 31.5v-19Z" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M14 29 28 13h3L17 29Z" fill="currentColor"/><path d="M21 29 31 18h3L24 29Z" fill="currentColor" opacity=".55"/></svg>
+              </span>
+              <span class="brand-copy">
+                <strong>TACTICAL STRIKE</strong>
+                <small>TAKTIS // OPERASI // PRESISI</small>
+              </span>
+            </div>
+            <div class="menu-meta">
+              <span class="meta-chip">SEKTOR 07</span>
+              <span class="meta-chip meta-live"><i></i> SIMULASI AKTIF</span>
+            </div>
+          </header>
+
+          <main class="menu-main">
+            <section class="hero">
+              <p class="eyebrow"><i></i> PROGRAM LATIHAN TAKTIS LANJUTAN</p>
+              <h1 class="hero-title">
+                <span class="title-line">TACTICAL</span>
+                <span class="title-line title-outline">STRIKE</span>
+              </h1>
+              <p class="hero-lede">
+                Gelombang hostiles telah memasuki Sektor Latihan 07. Amankan arena, manfaatkan perlindungan, dan netralkan setiap target sebelum kamu kehabisan napas.
+              </p>
+              <div class="hero-actions">
+                <button id="btn-start" class="btn btn-primary" type="button">
+                  <span class="btn-glow" aria-hidden="true"></span>
+                  <span class="btn-label">
+                    <small>OPERASI BLACKOUT</small>
+                    <strong>MULAI OPERASI</strong>
+                  </span>
+                  <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h13M13 6l6 6-6 6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="square"/></svg>
+                </button>
+                <span class="hero-key-hint">atau tekan <kbd>ENTER</kbd></span>
+              </div>
+              <ul class="hero-stats">
+                <li><strong>06+</strong><span>HOSTILES PER GELOMBANG</span></li>
+                <li><strong>03</strong><span>TIPE MUSUH</span></li>
+                <li><strong>01</strong><span>OPERATOR</span></li>
+              </ul>
+              <p class="touch-note">Gunakan keyboard &amp; mouse desktop untuk pengalaman terbaik.</p>
+            </section>
+
+            <aside class="briefing">
+              <div class="briefing-head">
+                <span>BRIEFING MISI</span>
+                <span class="briefing-code">OP-07 / BLACKOUT</span>
+              </div>
+              <h2>Bertahan. Bersihkan. Raih Skor.</h2>
+              <p class="briefing-copy">
+                Musuh bergerak taktis, memanfaatkan perlindungan, dan membalas tembakan. Kepala adalah titik lemah — bidik dengan presisi.
+              </p>
+              <ol class="objectives">
+                <li><span>01</span><p>Netralkan seluruh hostiles di setiap gelombang.</p></li>
+                <li><span>02</span><p>Gunakan kontainer, barikade, dan bangunan sebagai perlindungan.</p></li>
+                <li><span>03</span><p>Bertahan selama mungkin dan kumpulkan skor tertinggi.</p></li>
+              </ol>
+              <div class="controls-grid" aria-label="Kontrol permainan">
+                <div class="control-item control-wide">
+                  <div class="key-cluster" aria-hidden="true"><kbd>W</kbd><span><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd></span></div>
+                  <p><strong>BERGERAK</strong><small>Navigasi arena</small></p>
+                </div>
+                <div class="control-item">
+                  <div class="key-cluster"><kbd class="kbd-wide">SHIFT</kbd></div>
+                  <p><strong>SPRINT</strong><small>Lari cepat</small></p>
+                </div>
+                <div class="control-item">
+                  <div class="key-cluster"><kbd class="kbd-wide">SPASI</kbd></div>
+                  <p><strong>LOMPAT</strong><small>Hindari tembakan</small></p>
+                </div>
+                <div class="control-item">
+                  <div class="key-cluster"><kbd class="kbd-wide kbd-mouse">LMB</kbd></div>
+                  <p><strong>TEMBAK</strong><small>Tahan untuk otomatis</small></p>
+                </div>
+                <div class="control-item">
+                  <div class="key-cluster"><kbd>R</kbd></div>
+                  <p><strong>RELOAD</strong><small>Isi ulang magasin</small></p>
+                </div>
+                <div class="control-item">
+                  <div class="key-cluster"><kbd class="kbd-wide">ESC</kbd></div>
+                  <p><strong>JEDA</strong><small>Buka menu pause</small></p>
+                </div>
+              </div>
+            </aside>
+          </main>
+
+          <footer class="menu-footer">
+            <span>TACTICAL STRIKE <i>//</i> BUILD 1.0 <i>//</i> THREE.JS</span>
+            <span class="best-wrap">REKOR TERBAIK <strong id="best-score">000000</strong></span>
+          </footer>
+        </div>
+      </section>
+
+      <!-- ================= PAUSE ================= -->
+      <section id="pause" class="overlay modal-overlay pause-overlay" aria-label="Menu jeda" aria-hidden="true">
+        <div class="modal-card pause-card">
+          <span class="modal-kicker">// SIMULASI DIHENTIKAN</span>
+          <h2>OPERASI <em>DIJEDA</em></h2>
+          <p class="modal-copy">Waktu berhenti di arena. Lanjutkan operasi saat kamu sudah siap.</p>
+          <div class="mini-stats">
+            <div><span>SKOR</span><strong id="pause-score">000000</strong></div>
+            <div><span>KILL</span><strong id="pause-kills">00</strong></div>
+            <div><span>GELOMBANG</span><strong id="pause-wave">01</strong></div>
+            <div><span>WAKTU</span><strong id="pause-time">00:00</strong></div>
+          </div>
+          <div class="modal-actions">
+            <button id="btn-resume" class="btn btn-primary btn-compact" type="button">
+              <span class="btn-label"><strong>LANJUTKAN OPERASI</strong></span>
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h13M13 6l6 6-6 6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="square"/></svg>
+            </button>
+            <button id="btn-pause-restart" class="btn btn-secondary btn-compact" type="button">ULANGI MISI</button>
+            <button id="btn-pause-menu" class="btn btn-ghost btn-compact" type="button">MENU UTAMA</button>
+          </div>
+          <p class="modal-note"><span class="hint-dot"></span> Klik <strong>Lanjutkan</strong> untuk mengambil alih kembali kendali mouse.</p>
+        </div>
+      </section>
+
+      <!-- ================= GAME OVER ================= -->
+      <section id="gameover" class="overlay modal-overlay gameover-overlay" aria-label="Game over" aria-hidden="true">
+        <div class="modal-card gameover-card">
+          <span class="modal-kicker modal-kicker-danger">// SINYAL OPERATOR TERPUTUS</span>
+          <h2>MISI <em>GAGAL</em></h2>
+          <p class="modal-copy">Operator dinetralisasi di Sektor Latihan 07. Evaluasi hasil operasi dan coba kembali.</p>
+          <div id="new-record" class="record-badge">REKOR BARU</div>
+          <div class="result-grid">
+            <div class="result-main"><span>SKOR AKHIR</span><strong id="final-score">000000</strong></div>
+            <div><span>KILL</span><strong id="final-kills">00</strong></div>
+            <div><span>GELOMBANG</span><strong id="final-wave">01</strong></div>
+            <div><span>AKURASI</span><strong id="final-accuracy">0%</strong></div>
+            <div><span>WAKTU BERTAHAN</span><strong id="final-time">00:00</strong></div>
+          </div>
+          <div class="modal-actions">
+            <button id="btn-retry" class="btn btn-primary btn-compact" type="button">
+              <span class="btn-label"><strong>COBA LAGI</strong></span>
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h13M13 6l6 6-6 6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="square"/></svg>
+            </button>
+            <button id="btn-gameover-menu" class="btn btn-secondary btn-compact" type="button">MENU UTAMA</button>
+          </div>
+        </div>
+      </section>
+
+      <!-- ================= BOOT / FATAL ================= -->
+      <section id="boot-screen" class="overlay boot-overlay is-active" aria-label="Memuat game" aria-live="polite">
+        <div class="boot-inner">
+          <div class="boot-mark" aria-hidden="true">
+            <svg viewBox="0 0 44 44" role="presentation"><path d="M22 3 39 12.5v19L22 41 5 31.5v-19Z" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M14 29 28 13h3L17 29Z" fill="currentColor"/><path d="M21 29 31 18h3L24 29Z" fill="currentColor" opacity=".55"/></svg>
+          </div>
+          <strong>TACTICAL STRIKE</strong>
+          <div class="boot-loader" id="boot-loader"><span></span></div>
+          <p id="boot-status">MEMUAT ENGINE 3D...</p>
+          <div id="boot-error" class="boot-error" hidden>
+            <p>Engine 3D gagal dimuat dari CDN. Periksa koneksi internet lalu muat ulang halaman.</p>
+            <button class="btn btn-secondary btn-compact" type="button" onclick="location.reload()">MUAT ULANG</button>
+          </div>
+        </div>
+      </section>
+    </div>
+  </div>
+
+  <noscript>
+    <div class="noscript">Tactical Strike membutuhkan JavaScript untuk dijalankan.</div>
+  </noscript>
+
+  <script src="script.js"></script>
+</body>
+</html>
